@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Relay — send files, peer to peer</title>
+<meta name="description" content="Move files directly between devices. No accounts, no uploads to the cloud, no size limits." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="noise-overlay" aria-hidden="true"></div>
+
+<div class="app">
+
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="view view--active">
+    <div class="home">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
+            <circle cx="24" cy="24" r="4.5" fill="currentColor"/>
+            <path d="M16 24a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+            <path d="M32 24a8 8 0 0 1-8 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+            <path d="M10 24a14 14 0 0 1 14-14" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
+            <path d="M38 24a14 14 0 0 1-14 14" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
+          </svg>
+        </span>
+        <span class="brand__name">RELAY</span>
+      </div>
+
+      <h1 class="home__title">Move files.<br><span class="text-accent">Skip the cloud.</span></h1>
+      <p class="home__sub">Files travel straight from one device to the other over an encrypted connection. Nothing sits on a server in between, and there's no size limit.</p>
+
+      <div class="choice-grid">
+        <button class="choice-card choice-card--receive" data-nav="receive">
+          <span class="choice-card__icon">
+            <svg viewBox="0 0 40 40" width="30" height="30" fill="none"><path d="M20 6v20M20 26l-7-7M20 26l7-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 30v3a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3v-3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </span>
+          <span class="choice-card__label">Receive</span>
+          <span class="choice-card__desc">Get a code, wait for files to land here</span>
+        </button>
+
+        <button class="choice-card choice-card--send" data-nav="send">
+          <span class="choice-card__icon">
+            <svg viewBox="0 0 40 40" width="30" height="30" fill="none"><path d="M6 20.5 33 8 21 34l-4-11.5L6 20.5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          </span>
+          <span class="choice-card__label">Send</span>
+          <span class="choice-card__desc">Enter a code, pick files, ship them out</span>
+        </button>
+      </div>
+
+      <p class="home__note">Works between Mac, Windows, iPhone, and Android. Keep both tabs open while a transfer is running.</p>
+    </div>
+  </section>
+
+  <!-- ============ RECEIVE ============ -->
+  <section id="view-receive" class="view">
+    <div class="panel">
+      <button class="back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Back
+      </button>
+
+      <div class="panel__head">
+        <h2>Receive files</h2>
+        <p>Share this code with the sender. Keep this tab open.</p>
+      </div>
+
+      <div class="code-box" id="receive-code-wrap">
+        <div class="code-box__value" id="receive-code">••••••••••</div>
+        <button class="icon-btn" id="copy-code-btn" title="Copy code">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none"><rect x="9" y="9" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </div>
+
+      <div class="qr-wrap" id="qr-wrap" hidden>
+        <canvas id="qr-canvas" width="120" height="120"></canvas>
+        <span>scan on the sender's phone</span>
+      </div>
+
+      <div class="link-line" id="rx-link-line">
+        <span class="node" id="rx-node-self">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="4" y="2" width="16" height="20" rx="2" stroke="currentColor" stroke-width="2"/><path d="M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="link-track"><span class="link-track__pulse" id="rx-pulse"></span></span>
+        <span class="node node--ghost" id="rx-node-peer">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+      </div>
+
+      <div class="status-row" id="rx-status">
+        <span class="status-dot" id="rx-status-dot"></span>
+        <span id="rx-status-text">No devices connected</span>
+      </div>
+
+      <div class="incoming" id="incoming-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ SEND ============ -->
+  <section id="view-send" class="view">
+    <div class="panel">
+      <button class="back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Back
+      </button>
+
+      <!-- Step 1: enter code -->
+      <div id="send-step-connect" class="send-step">
+        <div class="panel__head">
+          <h2>Send files</h2>
+          <p>Enter the code shown on the receiving device.</p>
+        </div>
+
+        <form id="connect-form" class="connect-form" autocomplete="off">
+          <input
+            id="code-input"
+            class="code-input"
+            type="text"
+            inputmode="text"
+            autocapitalize="characters"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            maxlength="10"
+            placeholder="XXXXXXXXXX"
+          />
+          <button type="submit" class="btn btn--primary" id="connect-btn">
+            Connect
+          </button>
+        </form>
+        <p class="form-error" id="connect-error" hidden></p>
+      </div>
+
+      <!-- Step 2: connected, pick files -->
+      <div id="send-step-picker" class="send-step" hidden>
+        <div class="link-line">
+          <span class="node">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="link-track"><span class="link-track__pulse link-track__pulse--connected" id="tx-pulse"></span></span>
+          <span class="node" id="tx-node-target">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="4" y="2" width="16" height="20" rx="2" stroke="currentColor" stroke-width="2"/><path d="M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <div class="status-row status-row--ok">
+          <span class="status-dot status-dot--ok"></span>
+          <span>Connected — target device ready</span>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose files">
+          <svg viewBox="0 0 40 40" width="30" height="30" fill="none"><path d="M20 26V10M20 10l-6 6M20 10l6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 28v4a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <p><strong>Drop files here</strong> or tap to browse</p>
+          <span class="dropzone__hint">Photos, videos, folders of files — anything, any size</span>
+          <input type="file" id="file-input" multiple hidden />
+        </div>
+
+        <div class="file-list" id="file-list"></div>
+
+        <div class="send-bar" id="send-bar" hidden>
+          <span id="send-total-label"></span>
+          <button class="btn btn--primary" id="send-files-btn">Send</button>
+        </div>
+      </div>
+
+      <!-- Step 3: transferring -->
+      <div id="send-step-progress" class="send-step" hidden>
+        <div class="transfer-file-name" id="transfer-file-name">—</div>
+
+        <div class="progress-ring-wrap">
+          <svg class="progress-ring" viewBox="0 0 160 160" width="160" height="160">
+            <circle cx="80" cy="80" r="70" class="progress-ring__track" />
+            <circle cx="80" cy="80" r="70" class="progress-ring__fill" id="progress-ring-fill" />
+          </svg>
+          <div class="progress-ring__value" id="progress-percent">0%</div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <span class="stat__label">Speed</span>
+            <span class="stat__value" id="stat-speed">0 Mbps</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Remaining</span>
+            <span class="stat__value" id="stat-remaining">0 MB</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">ETA</span>
+            <span class="stat__value" id="stat-eta">—</span>
+          </div>
+        </div>
+
+        <button class="btn btn--ghost" id="cancel-send-btn">Cancel transfer</button>
+      </div>
+
+      <!-- Step 4: done -->
+      <div id="send-step-done" class="send-step" hidden>
+        <div class="done-check">
+          <svg viewBox="0 0 52 52" width="60" height="60"><circle cx="26" cy="26" r="24" class="done-check__circle"/><path fill="none" class="done-check__mark" d="M14 27l7 7 16-16"/></svg>
+        </div>
+        <h2 class="done-title">Transfer complete</h2>
+        <p class="done-sub" id="done-sub">All files delivered.</p>
+        <button class="btn btn--primary" id="send-more-btn">Send more files</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
